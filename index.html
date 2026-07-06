@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>&#129505;</text></svg>">
+<meta charset="utf-8">
+<title>예진 × Claude</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --ink: #111114;
+    --ink2: #71717A;
+    --line: rgba(60, 60, 67, 0.14);
+    --accent: #C05B39;
+    --accent-soft: rgba(192, 91, 57, 0.11);
+    --well: rgba(120, 80, 60, 0.06);
+    --imsg: #007AFF;
+    --bubble: #E9E9EB;
+    --nav: rgba(242, 242, 247, 0.78);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1C1C1E;
+      --ink: #F2F2F7;
+      --ink2: #98989F;
+      --line: rgba(84, 84, 88, 0.55);
+      --accent: #E58B63;
+      --accent-soft: rgba(229, 139, 99, 0.16);
+      --well: rgba(255, 255, 255, 0.065);
+      --imsg: #0A84FF;
+      --bubble: #26262A;
+      --nav: rgba(10, 10, 12, 0.72);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000;
+    --card: #1C1C1E;
+    --ink: #F2F2F7;
+    --ink2: #98989F;
+    --line: rgba(84, 84, 88, 0.55);
+    --accent: #E58B63;
+    --accent-soft: rgba(229, 139, 99, 0.16);
+    --well: rgba(255, 255, 255, 0.065);
+    --imsg: #0A84FF;
+    --bubble: #26262A;
+    --nav: rgba(10, 10, 12, 0.72);
+  }
+  :root[data-theme="light"] {
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --ink: #111114;
+    --ink2: #71717A;
+    --line: rgba(60, 60, 67, 0.14);
+    --accent: #C05B39;
+    --accent-soft: rgba(192, 91, 57, 0.11);
+    --well: rgba(120, 80, 60, 0.06);
+    --imsg: #007AFF;
+    --bubble: #E9E9EB;
+    --nav: rgba(242, 242, 247, 0.78);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Segoe UI", "Malgun Gothic", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; letter-spacing: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  .wrap { max-width: 620px; margin: 0 auto; padding: 0 20px 72px; }
+
+  /* ── 상단 내비게이션 (스크롤 시 등장) ── */
+  #navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    padding-top: env(safe-area-inset-top);
+    height: calc(48px + env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: center;
+    background: var(--nav);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+    border-bottom: 1px solid var(--line);
+    font-size: 15px; font-weight: 600;
+    opacity: 0; transform: translateY(-8px); pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #navbar.show { opacity: 1; transform: none; pointer-events: auto; }
+  #navbar .heart { color: var(--accent); margin: 0 5px; }
+
+  /* ── 히어로: iMessage ── */
+  .hero { padding-top: calc(52px + env(safe-area-inset-top)); }
+  .chat { display: flex; flex-direction: column; gap: 9px; padding: 12px 0 34px; }
+  .stamp { text-align: center; font-size: 12px; color: var(--ink2); padding-bottom: 6px; }
+  .stamp b { font-weight: 600; }
+  .bubble {
+    max-width: 82%; padding: 10px 15px; border-radius: 20px;
+    font-size: 16px; line-height: 1.5; letter-spacing: -0.01em;
+    opacity: 0; transform: translateY(10px);
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  }
+  .bubble.me { align-self: flex-end; background: var(--imsg); color: #fff; border-bottom-right-radius: 6px; animation-delay: 0.15s; }
+  .sender { align-self: flex-start; font-size: 12px; color: var(--ink2); margin: 2px 0 -4px 14px; opacity: 0; animation: rise 0.4s ease 0.7s forwards; }
+  .bubble.claude { align-self: flex-start; background: var(--bubble); border-bottom-left-radius: 6px; animation-delay: 0.85s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 10px;
+  }
+  h1 {
+    font-size: clamp(29px, 7.6vw, 38px); font-weight: 800; line-height: 1.24;
+    letter-spacing: -0.022em; text-wrap: balance; margin-bottom: 14px;
+  }
+  .lede { color: var(--ink2); font-size: 17px; text-wrap: pretty; }
+  .lede b { color: var(--ink); font-weight: 600; }
+
+  /* ── 섹션 공통 ── */
+  section { margin-top: 58px; }
+  .sec-label { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); margin: 0 0 6px 2px; }
+  h2 { font-size: 24px; font-weight: 760; letter-spacing: -0.018em; line-height: 1.3; text-wrap: balance; margin-bottom: 8px; }
+  .sec-sub { color: var(--ink2); font-size: 15.5px; margin-bottom: 18px; text-wrap: pretty; }
+
+  .group { background: var(--card); border-radius: 20px; overflow: hidden; }
+  .row + .row { border-top: 1px solid var(--line); }
+
+  /* ── 시나리오 카드 ── */
+  .row-head {
+    display: flex; align-items: center; gap: 13px;
+    width: 100%; padding: 14px 16px; text-align: left;
+  }
+  .tile {
+    width: 34px; height: 34px; border-radius: 9px; flex: none;
+    display: grid; place-items: center;
+  }
+  .tile svg { display: block; }
+  .row-title { font-size: 16.5px; font-weight: 620; line-height: 1.35; }
+  .row-when { font-size: 13.5px; color: var(--ink2); line-height: 1.4; margin-top: 1px; }
+  .chev {
+    margin-left: auto; flex: none; width: 9px; height: 9px;
+    border-right: 2px solid var(--ink2); border-bottom: 2px solid var(--ink2);
+    transform: rotate(45deg); transition: transform 0.3s ease; opacity: 0.7;
+  }
+  .row-head[aria-expanded="true"] .chev { transform: rotate(225deg) translate(-2px, -2px); }
+
+  .acc { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.36s cubic-bezier(0.4, 0, 0.2, 1); }
+  .acc.open { grid-template-rows: 1fr; }
+  .acc > div { overflow: hidden; min-height: 0; }
+  .acc-inner { padding: 2px 16px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .prompt-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .prompt-label span { font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink2); }
+  pre.prompt {
+    font-family: ui-monospace, "SF Mono", Menlo, D2Coding, Consolas, monospace;
+    font-size: 13.5px; line-height: 1.62; letter-spacing: 0;
+    background: var(--well); border-radius: 13px; padding: 14px 15px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .copy {
+    flex: none; font-size: 13px; font-weight: 650; color: var(--accent);
+    background: var(--accent-soft); border-radius: 999px; padding: 5px 13px;
+    transition: transform 0.15s ease;
+  }
+  .copy:active { transform: scale(0.94); }
+  .copy.done { background: var(--accent); color: #fff; }
+  .tip { font-size: 13.5px; color: var(--ink2); line-height: 1.55; }
+  .tip b { color: var(--ink); font-weight: 600; }
+
+  /* ── 프롬프트 빌더 ── */
+  .builder { background: var(--card); border-radius: 20px; padding: 18px 16px 20px; display: flex; flex-direction: column; gap: 18px; }
+  .formula { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; font-weight: 650; }
+  .formula .tok { background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 3px 10px; }
+  .formula .plus { color: var(--ink2); font-weight: 400; }
+  .slot-name { font-size: 13px; font-weight: 700; color: var(--ink2); letter-spacing: 0.05em; margin-bottom: 8px; }
+  .slot-name em { font-style: normal; font-weight: 500; opacity: 0.75; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px;
+    font-size: 13.8px; line-height: 1.35; background: transparent;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  }
+  .chip:active { transform: scale(0.96); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+  .built { border-top: 1px solid var(--line); padding-top: 16px; }
+  #builtOut { min-height: 96px; }
+
+  /* ── 요령 3줄 ── */
+  .tips3 { margin-top: 12px; }
+  .tips3 .row { display: flex; gap: 13px; padding: 14px 16px; align-items: baseline; }
+  .tips3 .n { flex: none; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .tips3 p { font-size: 15px; line-height: 1.55; }
+  .tips3 b { font-weight: 650; }
+
+  /* ── Figma ── */
+  .figrow { display: flex; gap: 13px; padding: 15px 16px; }
+  .figdot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 8px; }
+  .figrow h3 { font-size: 16px; font-weight: 650; margin-bottom: 2px; }
+  .figrow p { font-size: 14.5px; color: var(--ink2); line-height: 1.55; }
+  .fignote {
+    margin-top: 12px; padding: 13px 16px; border-radius: 14px;
+    background: var(--accent-soft); color: var(--ink); font-size: 14.5px; line-height: 1.55;
+  }
+  .fignote b { color: var(--accent); }
+
+  /* ── 첫 일주일 ── */
+  .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .pbar { flex: 1; height: 5px; border-radius: 999px; background: var(--well); overflow: hidden; }
+  .pfill { height: 100%; width: 0%; border-radius: 999px; background: var(--accent); transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .pnum { font-size: 13.5px; font-weight: 700; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .mission { display: flex; align-items: flex-start; gap: 13px; width: 100%; padding: 14px 16px; text-align: left; }
+  .mk {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    border: 1.6px solid var(--line); margin-top: 2px;
+    display: grid; place-items: center;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .mk svg { opacity: 0; transform: scale(0.4); transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .mission[aria-pressed="true"] .mk { background: var(--accent); border-color: var(--accent); transform: scale(1.05); }
+  .mission[aria-pressed="true"] .mk svg { opacity: 1; transform: scale(1); }
+  .m-day { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--accent); }
+  .m-text { font-size: 15.5px; line-height: 1.5; }
+  .mission[aria-pressed="true"] .m-text { color: var(--ink2); text-decoration: line-through; text-decoration-color: var(--line); }
+  .m-text b { font-weight: 650; }
+
+  /* ── 마무리 ── */
+  footer { margin-top: 64px; text-align: center; }
+  .sig { font-size: 15.5px; color: var(--ink2); line-height: 1.7; text-wrap: balance; }
+  .sig b { color: var(--ink); font-weight: 650; }
+  .cta {
+    display: inline-block; margin: 22px 0 26px; padding: 13px 26px;
+    background: var(--accent); color: #fff; text-decoration: none;
+    font-size: 16px; font-weight: 700; border-radius: 999px;
+    transition: transform 0.15s ease;
+  }
+  .cta:active { transform: scale(0.96); }
+  .meta { font-size: 12.5px; color: var(--ink2); opacity: 0.85; line-height: 1.8; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
+    .bubble, .sender { opacity: 1; transform: none; }
+  }
+</style>
+
+<nav id="navbar" aria-hidden="true">예진 <span class="heart">♥</span> Claude</nav>
+
+<div class="wrap">
+
+  <!-- ══ 히어로 ══ -->
+  <header class="hero">
+    <div class="chat" aria-label="남편과 Claude의 대화">
+      <div class="stamp"><b>2026년 7월 6일 일요일</b> 오후</div>
+      <div class="bubble me">예진이가 Claude에 흥미를 갖게 할 만한 걸 하나 만들어줘. 딸깍.</div>
+      <div class="sender">Claude</div>
+      <div class="bubble claude">만들었어요. 지금 예진 님이 보고 계신 이 페이지가 그 결과물이에요.</div>
+    </div>
+
+    <p class="eyebrow">For Yejin — iPhone UX Designer</p>
+    <h1>프롬프트 한 줄이<br>여기까지 옵니다</h1>
+    <p class="lede">
+      위의 저 한 문장이 이 페이지의 기획서 전부였어요. 구성과 문장, 디자인과 코드는 제가 썼습니다.
+      <b>예진 님이 매일 하는 일에도 같은 일손이 붙을 수 있어요.</b>
+      아래는 UX 디자이너의 하루에 맞춰 추린, 오늘 바로 써먹는 사용법이에요.
+    </p>
+  </header>
+
+  <!-- ══ PART 1 시나리오 카드 ══ -->
+  <section id="uses">
+    <p class="sec-label">PART 1 · 감 잡기</p>
+    <h2>이런 걸 시키면 됩니다</h2>
+    <p class="sec-sub">전부 통신사 앱 디자이너의 실무에 맞춰 쓴 진짜 프롬프트예요. 탭해서 열고, 복사하고, 상황에 맞게 고쳐 쓰세요.</p>
+
+    <div class="group" id="cards"></div>
+  </section>
+
+  <!-- ══ PART 2 프롬프트 빌더 ══ -->
+  <section id="builder-sec">
+    <p class="sec-label">PART 2 · 말 거는 법</p>
+    <h2>프롬프트는 재능이 아니라 조립이에요</h2>
+    <p class="sec-sub">막막할 땐 이 공식만 기억하세요. 아래 블록을 골라보면 문장이 조립됩니다.</p>
+
+    <div class="builder">
+      <div class="formula" aria-label="프롬프트 공식">
+        <span class="tok">맥락</span><span class="plus">+</span>
+        <span class="tok">요청</span><span class="plus">+</span>
+        <span class="tok">형식</span><span class="plus">+</span>
+        <span class="tok">기준</span>
+      </div>
+      <div id="slots"></div>
+      <div class="built">
+        <div class="prompt-label">
+          <span>조립된 프롬프트</span>
+          <button class="copy" id="copyBuilt">복사</button>
+        </div>
+        <pre class="prompt" id="builtOut" aria-live="polite"></pre>
+      </div>
+    </div>
+
+    <div class="group tips3">
+      <div class="row"><span class="n">1</span><p><b>맥락을 아끼지 마세요.</b> 새로 온 동료에게 인수인계하듯 배경부터 말하면 결과가 완전히 달라져요.</p></div>
+      <div class="row"><span class="n">2</span><p><b>첫 답은 초안이에요.</b> "더 짧게", "근거 달아줘", "3번이 약해, 다시" — 고치게 시키는 게 절반이에요.</p></div>
+      <div class="row"><span class="n">3</span><p><b>스크린샷과 파일은 그냥 붙여넣으세요.</b> 말로 설명하는 것보다 이미지 한 장이 빠릅니다.</p></div>
+    </div>
+  </section>
+
+  <!-- ══ PART 3 Figma ══ -->
+  <section id="figma">
+    <p class="sec-label">PART 3 · 다음 단계</p>
+    <h2>채팅창 밖에서도 일해요 — Figma 안으로</h2>
+    <p class="sec-sub">Claude는 Figma와 공식 연결(MCP)을 지원해요. Figma가 있는 컴퓨터에서 연결하면, 파일 안에서 직접 그리고 정리합니다.</p>
+
+    <div class="group">
+      <div class="figrow"><span class="figdot" style="background:#FF7262"></span>
+        <div><h3>변형 시안 뽑기</h3><p>"이 카드 레이아웃, 밀도 다르게 6개 그려줘" — 아트보드에 실제 프레임으로 그려줘요.</p></div>
+      </div>
+      <div class="figrow"><span class="figdot" style="background:#1ABCFE"></span>
+        <div><h3>디자인 시스템 문서화</h3><p>파일을 뒤져 컴포넌트·컬러 토큰·타이포 스케일을 표로 정리해요. 제일 귀찮은 일이죠.</p></div>
+      </div>
+      <div class="figrow"><span class="figdot" style="background:#0ACF83"></span>
+        <div><h3>코드 ↔ 디자인 왕복</h3><p>개발된 화면을 Figma로 미러링하고, 시안을 동작하는 프로토타입 코드로 바꿔줘요.</p></div>
+      </div>
+    </div>
+    <div class="fignote"><b>세팅은 남편 담당.</b> "Figma 연결해줘" 한마디면 됩니다.</div>
+  </section>
+
+  <!-- ══ PART 4 첫 일주일 ══ -->
+  <section id="week">
+    <p class="sec-label">PART 4 · 첫 일주일</p>
+    <h2>하루 5분, 일곱 번만 말 걸어보세요</h2>
+    <p class="sec-sub">체크는 이 페이지가 기억해둬요. 순서는 바꿔도 됩니다.</p>
+
+    <div class="progress">
+      <div class="pbar"><div class="pfill" id="pfill"></div></div>
+      <span class="pnum" id="pnum">0/7</span>
+    </div>
+    <div class="group" id="missions"></div>
+  </section>
+
+  <!-- ══ 마무리 ══ -->
+  <footer>
+    <p class="sig">
+      여기까지 읽었으면 반은 왔어요.<br>
+      막히면 <b>남편에게 "세팅해줘" 한마디</b>면 됩니다.<br>
+      저는 채팅창에서 기다리고 있을게요.
+    </p>
+    <a class="cta" href="https://claude.ai" target="_blank" rel="noopener">Claude 시작하기</a>
+    <p class="meta">
+      만든 사람 Claude(Fable 5) · 시킨 사람 남편 · 2026.07<br>
+      iPhone에서 보시라고 iOS 문법으로 지었습니다 — 다크 모드도 켜보세요.
+    </p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ── 데이터: 시나리오 카드 ── */
+  var GLYPH = {
+    mic: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="4" width="6" height="10" rx="3"/><path d="M6 12a6 6 0 0 0 12 0"/><path d="M12 18v3"/></svg>',
+    aa: '<svg width="19" height="19" viewBox="0 0 24 24"><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="-apple-system,sans-serif">Aa</text></svg>',
+    zoom: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="5.5"/><path d="M15.3 15.3 20 20"/></svg>',
+    chart: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 19v-7"/><path d="M12 19V6"/><path d="M18 19v-9"/></svg>',
+    lines: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 7h12"/><path d="M6 12h12"/><path d="M6 17h7"/></svg>',
+    bulb: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.3-1 2.1h-5c0-.8-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/></svg>'
+  };
+
+  var CARDS = [
+    {
+      color: "#FF9F0A", glyph: "mic",
+      title: "UT 스크립트 10분 컷",
+      when: "다음 주가 사용성 테스트인데 질문지가 백지일 때",
+      prompt: "나는 통신사 앱의 UX 디자이너야. '요금제 변경' 플로우 개편안의 사용성 테스트를 준비 중이야.\n참가자는 30~40대 일반 사용자 5명, 세션은 1인당 30분.\n\n1) 태스크 시나리오 3개 (난이도 낮음→높음 순)\n2) 태스크별 사전·사후 질문\n3) 진행자용 오프닝 멘트와 주의사항\n\n표로 정리해줘. 바로 문서에 붙일 수 있게.",
+      tip: "플로우 이름만 바꾸면 어떤 과제에도 재사용돼요. <b>참가자·시간 같은 조건을 줄수록</b> 질문이 날카로워집니다."
+    },
+    {
+      color: "#007AFF", glyph: "aa",
+      title: "마이크로카피 5벌 변주",
+      when: "에러 메시지 한 줄 놓고 30분째 고민 중일 때",
+      prompt: "우리 앱의 에러 상황이야: \"본인 인증 실패(횟수 초과)\".\n사용자가 다음에 뭘 해야 하는지 분명한 에러 메시지를 5벌 써줘.\n\n톤: ① 기본 ② 친근 ③ 최대한 짧게 — 각 벌마다 제목 + 본문 + 버튼 레이블 포함.\n금지: '죄송합니다' 남발, 시스템 용어(토큰, 세션 등).",
+      tip: "결과가 밋밋하면 <b>\"우리 앱 기존 카피 톤은 이래\"</b> 하고 실제 문구 두어 개를 붙여주세요. 톤을 흉내 내기 시작해요."
+    },
+    {
+      color: "#AF52DE", glyph: "zoom",
+      title: "스크린샷 크리틱",
+      when: "내 시안을 남의 눈으로 한번 훑고 싶을 때",
+      prompt: "(화면 스크린샷을 붙여넣고)\n\n이 화면을 처음 보는 사용자 입장에서 크리틱해줘.\n닐슨 휴리스틱 10원칙 기준으로 문제 3개.\n각각 심각도(1~3)와 한 줄 개선안을 달고, 내가 반박할 수 있게 근거도 붙여줘.\n칭찬은 빼줘.",
+      tip: "<b>스크린샷은 채팅창에 그냥 붙여넣기(⌘V)</b> 하면 돼요. iOS면 HIG 기준으로 봐달라고 해도 됩니다."
+    },
+    {
+      color: "#34C759", glyph: "chart",
+      title: "경쟁 앱 뜯어보기",
+      when: "벤치마킹 정리를 시작하기 귀찮을 때",
+      prompt: "토스, 카카오페이, 그리고 우리 앱의 '본인 인증 진입 플로우'를 비교하고 싶어.\n비교 축: 진입 단계 수, 이탈 위험 지점, 마찰을 줄인 장치.\n\n아는 범위에서 표로 정리하고, 확실하지 않은 부분은 '확인 필요'라고 표시해줘.\n마지막에 우리가 훔쳐올 만한 아이디어 2개만 골라줘.",
+      tip: "'확인 필요' 표시를 시키는 게 포인트 — <b>아는 것과 추측을 분리</b>하게 만들면 결과를 믿고 쓸 수 있어요."
+    },
+    {
+      color: "#FF375F", glyph: "lines",
+      title: "인터뷰 녹취 → 인사이트",
+      when: "1시간짜리 녹취록 정리가 막막할 때",
+      prompt: "아래는 사용자 인터뷰 녹취야. (전체 붙여넣기)\n\n1) 발화를 인사이트 단위로 쪼개 어피니티 노트로 만들어줘 — 노트 한 장에 한 문장\n2) 반복해서 나오는 페인포인트 상위 3개\n3) 각 페인포인트에 참가자 원문 인용을 달아줘",
+      tip: "녹취가 길어도 통째로 붙여넣으세요. <b>원문 인용을 시키면</b> 요약이 창작으로 새는 걸 막아줍니다."
+    },
+    {
+      color: "#30B0C7", glyph: "bulb",
+      title: "아이데이션 스파링",
+      when: "혼자 브레인스토밍하다 벽에 부딪혔을 때",
+      prompt: "'가족 결합 할인 안내'를 더 쉽게 보여줄 방법을 찾고 있어.\n서로 다른 방향의 아이디어 8개를 빠르게 던져줘 — 현실적인 것 4개, 과감한 것 4개.\n각각 한 줄 콘셉트 + 어울리는 UI 패턴 이름.\n\n그중 네가 밀고 싶은 하나를 골라서 이유를 말해줘.",
+      tip: "좋은 안이 나오면 <b>\"3번으로 화면 구성 잡아줘\"</b>라고 이어가세요. 대화는 이어질수록 좋아져요."
+    }
+  ];
+
+  /* ── 데이터: 빌더 ── */
+  var SLOTS = [
+    {
+      name: "맥락", hint: "내가 누구고 뭘 하는 중인지", multi: false, def: 0,
+      opts: [
+        "나는 통신사 앱의 UX 디자이너야.",
+        "나는 iOS 앱의 마이크로카피를 다듬고 있어.",
+        "나는 다음 주 사용성 테스트를 준비 중이야."
+      ]
+    },
+    {
+      name: "요청", hint: "동사로 분명하게", multi: false, def: 0,
+      opts: [
+        "이 화면의 문제점 3개를 찾아줘.",
+        "이 카피를 톤별로 5벌 변주해줘.",
+        "UT 태스크 시나리오와 질문지를 만들어줘.",
+        "방향이 다른 아이디어 8개를 던져줘."
+      ]
+    },
+    {
+      name: "형식", hint: "받고 싶은 모양", multi: false, def: 0,
+      opts: [
+        "표로 정리해줘.",
+        "각 항목은 한 줄로, 번호를 붙여줘.",
+        "심각도와 근거를 함께 달아줘."
+      ]
+    },
+    {
+      name: "기준", hint: "선택 · 여러 개 가능", multi: true, def: -1,
+      opts: [
+        "확실하지 않으면 지어내지 말고 물어봐줘.",
+        "전문용어 없이 써줘.",
+        "칭찬은 빼고, 반박 가능하게."
+      ]
+    }
+  ];
+
+  var MISSIONS = [
+    { day: "DAY 1", text: "지금 하는 프로젝트를 3문장으로 소개하고 물어보세요 — <b>\"내가 너한테 뭘 맡기면 좋을지 10개 뽑아줘.\"</b>" },
+    { day: "DAY 2", text: "오늘 쓴 카피 아무거나 붙여넣고 <b>\"톤 3가지로 변주해줘\"</b>." },
+    { day: "DAY 3", text: "회의록이나 메모를 던지고 <b>\"결정된 것과 할 일만 추려줘\"</b>." },
+    { day: "DAY 4", text: "작업 중인 화면 스크린샷을 붙여넣고 크리틱 받기 — <b>PART 1의 세 번째 카드 그대로.</b>" },
+    { day: "DAY 5", text: "경쟁 앱 하나 골라 비교표 요청하기." },
+    { day: "DAY 6", text: "UT 질문지 초안 뽑아보기 — 실제 과제가 없으면 가상의 플로우로." },
+    { day: "DAY 7", text: "일 얘기 말고 딴 것 — <b>신혼여행 일정을 물어보세요.</b> 사실 남편은 이미 저랑 짜고 있어요." }
+  ];
+
+  /* ── 유틸: 복사 ── */
+  function copyText(text, btn) {
+    function ok() {
+      var old = btn.textContent;
+      btn.textContent = "복사됨 ✓";
+      btn.classList.add("done");
+      setTimeout(function () { btn.textContent = old; btn.classList.remove("done"); }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ── 렌더: 시나리오 카드 ── */
+  var cardsBox = document.getElementById("cards");
+  CARDS.forEach(function (c, i) {
+    var row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML =
+      '<button class="row-head" aria-expanded="false" aria-controls="acc' + i + '">' +
+        '<span class="tile" style="background:' + c.color + '" aria-hidden="true">' + GLYPH[c.glyph] + "</span>" +
+        '<span><span class="row-title">' + c.title + '</span><br><span class="row-when">' + c.when + "</span></span>" +
+        '<span class="chev" aria-hidden="true"></span>' +
+      "</button>" +
+      '<div class="acc" id="acc' + i + '"><div><div class="acc-inner">' +
+        '<div class="prompt-label"><span>복붙용 프롬프트</span><button class="copy">복사</button></div>' +
+        '<pre class="prompt"></pre>' +
+        '<p class="tip">' + c.tip + "</p>" +
+      "</div></div></div>";
+    row.querySelector("pre.prompt").textContent = c.prompt;
+    var head = row.querySelector(".row-head");
+    var acc = row.querySelector(".acc");
+    head.addEventListener("click", function () {
+      var open = acc.classList.toggle("open");
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    row.querySelector(".copy").addEventListener("click", function (e) {
+      e.stopPropagation();
+      copyText(c.prompt, e.currentTarget);
+    });
+    cardsBox.appendChild(row);
+  });
+
+  /* ── 렌더: 빌더 ── */
+  var slotsBox = document.getElementById("slots");
+  var builtOut = document.getElementById("builtOut");
+  var picked = SLOTS.map(function (s) { return s.multi ? [] : (s.def >= 0 ? s.def : -1); });
+
+  SLOTS.forEach(function (s, si) {
+    var wrap = document.createElement("div");
+    if (si > 0) wrap.style.marginTop = "14px";
+    var chips = s.opts.map(function (o, oi) {
+      var pressed = s.multi ? "false" : (picked[si] === oi ? "true" : "false");
+      return '<button class="chip" aria-pressed="' + pressed + '" data-s="' + si + '" data-o="' + oi + '">' + o.replace(/\.$/, "") + "</button>";
+    }).join("");
+    wrap.innerHTML = '<p class="slot-name">' + s.name + ' <em>— ' + s.hint + "</em></p>" + '<div class="chips">' + chips + "</div>";
+    slotsBox.appendChild(wrap);
+  });
+
+  function assemble() {
+    var lines = [];
+    SLOTS.forEach(function (s, si) {
+      if (s.multi) {
+        picked[si].forEach(function (oi) { lines.push(s.opts[oi]); });
+      } else if (picked[si] >= 0) {
+        lines.push(s.opts[picked[si]]);
+      }
+    });
+    builtOut.textContent = lines.length ? lines.join("\n") : "블록을 고르면 여기에 조립돼요.";
+  }
+  assemble();
+
+  slotsBox.addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    var si = +chip.dataset.s, oi = +chip.dataset.o;
+    var slot = SLOTS[si];
+    if (slot.multi) {
+      var idx = picked[si].indexOf(oi);
+      if (idx >= 0) { picked[si].splice(idx, 1); chip.setAttribute("aria-pressed", "false"); }
+      else { picked[si].push(oi); picked[si].sort(); chip.setAttribute("aria-pressed", "true"); }
+    } else {
+      picked[si] = (picked[si] === oi) ? -1 : oi;
+      slotsBox.querySelectorAll('.chip[data-s="' + si + '"]').forEach(function (c) {
+        c.setAttribute("aria-pressed", +c.dataset.o === picked[si] ? "true" : "false");
+      });
+    }
+    assemble();
+  });
+
+  document.getElementById("copyBuilt").addEventListener("click", function (e) {
+    copyText(builtOut.textContent, e.currentTarget);
+  });
+
+  /* ── 렌더: 미션 ── */
+  var missionsBox = document.getElementById("missions");
+  var KEY = "yejin-claude-missions";
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { saved = []; }
+
+  var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg>';
+
+  function updateProgress() {
+    var n = saved.filter(Boolean).length;
+    document.getElementById("pnum").textContent = n + "/7";
+    document.getElementById("pfill").style.width = (n / 7 * 100) + "%";
+  }
+
+  MISSIONS.forEach(function (m, i) {
+    var btn = document.createElement("button");
+    btn.className = "mission row";
+    btn.setAttribute("aria-pressed", saved[i] ? "true" : "false");
+    btn.innerHTML = '<span class="mk" aria-hidden="true">' + CHECK + "</span>" +
+      "<span><span class=\"m-day\">" + m.day + "</span><br><span class=\"m-text\">" + m.text + "</span></span>";
+    btn.addEventListener("click", function () {
+      saved[i] = !saved[i];
+      btn.setAttribute("aria-pressed", saved[i] ? "true" : "false");
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      updateProgress();
+    });
+    missionsBox.appendChild(btn);
+  });
+  updateProgress();
+
+  /* ── 내비게이션 등장 ── */
+  var nav = document.getElementById("navbar");
+  var hero = document.querySelector(".hero");
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      nav.classList.toggle("show", !entries[0].isIntersecting);
+      nav.setAttribute("aria-hidden", entries[0].isIntersecting ? "true" : "false");
+    }, { rootMargin: "-60px 0px 0px 0px" }).observe(hero);
+  }
+})();
+</script>
+
+</html>
